@@ -114,6 +114,26 @@ final class OCRManager: @unchecked Sendable {
         }
     }
 
+    /// Capture the main display as a CGImage (no OCR).
+    func _captureMainDisplay() async throws -> CGImage {
+        let content = try await SCShareableContent.excludingDesktopWindows(
+            false, onScreenWindowsOnly: true)
+        let mainID = CGMainDisplayID()
+        guard let display = content.displays.first(where: { $0.displayID == mainID })
+            ?? content.displays.first
+        else {
+            throw BridgeError.elementNotFound("No active display found")
+        }
+        let scale = DisplayManager.shared.scaleFor(display: display.displayID)
+        let filter = SCContentFilter(display: display, excludingWindows: [])
+        let config = SCStreamConfiguration()
+        config.width = Int(CGFloat(display.width) * scale)
+        config.height = Int(CGFloat(display.height) * scale)
+        config.showsCursor = false
+        return try await SCScreenshotManager.captureImage(
+            contentFilter: filter, configuration: config)
+    }
+
     // internal (not private) so CaptureGate can bypass CaptureSerializer
     func _captureOnly(bundleID: String, windowTitle: String? = nil) async throws -> CGImage
     {

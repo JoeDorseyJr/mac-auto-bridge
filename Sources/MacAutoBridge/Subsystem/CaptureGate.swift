@@ -55,6 +55,12 @@ actor CaptureGate {
         }
     }
 
+    func captureMainDisplay() async throws -> CGImage {
+        try await serialized(timeout: 10) { [ocr] in
+            try await ocr._captureMainDisplay()
+        }
+    }
+
     // MARK: - Text Search (Two-Tier)
 
     func findTextOnScreen(

@@ -8,22 +8,27 @@ struct CaptureToFileTool: BridgeTool {
 
     static let schema = ToolSchema(
         description:
-            "Capture a window screenshot and save as PNG file. Returns the file path. Use this when the agent has image viewing capability (e.g. Codex view_image) and needs to SEE the actual screen, not just OCR text.",
+            "Capture a window or main display screenshot and save as PNG file. Omit bundle_id to capture the full main display.",
         properties: [
-            "bundle_id": str("App bundle identifier"),
-            "window_title": str("Optional: window title substring"),
+            "bundle_id": str("Optional: app bundle identifier (omit to capture main display)"),
+            "window_title": str("Optional: window title substring (only when bundle_id is set)"),
             "file_path": str(
                 "Optional: output file path (default: /tmp/mac-auto-bridge-capture-{timestamp}.png)"),
         ],
-        required: ["bundle_id"])
+        required: [])
 
     func execute(args: [String: Any], ctx: ToolContext) async throws -> [String: Any] {
-        let bid = args["bundle_id"] as! String
+        let bid = args["bundle_id"] as? String
         let windowTitle = args["window_title"] as? String
-        let filePath = args["file_path"] as? String
+        let filePath = (args["file_path"] as? String) ?? (args["path"] as? String)
 
-        let image = try await ctx.capture.captureOnly(
-            bundleID: bid, windowTitle: windowTitle)
+        let image: CGImage
+        if let bid, !bid.isEmpty {
+            image = try await ctx.capture.captureOnly(
+                bundleID: bid, windowTitle: windowTitle)
+        } else {
+            image = try await ctx.capture.captureMainDisplay()
+        }
 
         let path = filePath
             ?? "/tmp/mac-auto-bridge-capture-\(Int(Date().timeIntervalSince1970)).png"

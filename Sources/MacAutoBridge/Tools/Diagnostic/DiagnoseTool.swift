@@ -53,6 +53,12 @@ struct DiagnoseTool: BridgeTool {
         // Accessibility permission
         d["ax_trusted"] = AXIsProcessTrusted()
 
+        // Screen Recording permission (preflight check, does not prompt)
+        d["screen_recording_granted"] = CGPreflightScreenCaptureAccess()
+
+        // Frontmost application bundle ID
+        d["frontmost_bundle_id"] = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
+
         // Subsystem health from HealthMonitor
         let health = await ctx.health.status()
         var healthDict: [String: Any] = [:]

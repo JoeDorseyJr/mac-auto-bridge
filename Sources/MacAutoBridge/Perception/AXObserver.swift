@@ -214,8 +214,30 @@ final class AXManager: @unchecked Sendable {
     private func buildTree(element: AXUIElement, depth: Int, maxDepth: Int) -> AXNode {
         let role = getAttribute(element, kAXRoleAttribute) as? String ?? "Unknown"
         let subrole = getAttribute(element, kAXSubroleAttribute) as? String
-        let title = getAttribute(element, kAXTitleAttribute) as? String
+        let rawTitle = getAttribute(element, kAXTitleAttribute) as? String
+        let title: String?
+        if let rawTitle, !rawTitle.isEmpty {
+            title = rawTitle
+        } else {
+            let desc = getAttribute(element, kAXDescriptionAttribute) as? String
+            title = (desc?.isEmpty == false) ? desc : nil
+        }
         let identifier = getAttribute(element, kAXIdentifierAttribute) as? String
+        let enabled = getAttribute(element, kAXEnabledAttribute) as? Bool
+        let focused = getAttribute(element, kAXFocusedAttribute) as? Bool
+
+        // Redact secure input values at the source (defense in depth).
+        let value: String?
+        if role.lowercased().contains("securetextfield") || (subrole?.lowercased().contains("securetextfield") ?? false) {
+            value = "•••"
+        } else if let strVal = getAttribute(element, kAXValueAttribute) as? String {
+            value = strVal
+        } else if let numVal = getAttribute(element, kAXValueAttribute) as? NSNumber {
+            value = numVal.stringValue
+        } else {
+            value = nil
+        }
+
         let frame = getFrame(element)
 
         var children: [AXNode] = []
@@ -229,7 +251,8 @@ final class AXManager: @unchecked Sendable {
 
         return AXNode(
             role: role, subrole: subrole, title: title,
-            identifier: identifier, frame: frame, children: children)
+            identifier: identifier, value: value, enabled: enabled, focused: focused,
+            frame: frame, children: children)
     }
 
     private func findAXUIElement(root: AXUIElement, query: AXQuery, depth: Int, maxDepth: Int)

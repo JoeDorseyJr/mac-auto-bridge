@@ -8,14 +8,42 @@ struct AXNode: Sendable {
     let subrole: String?
     let title: String?
     let identifier: String?
+    let value: String?
+    let enabled: Bool?
+    let focused: Bool?
     let frame: CGRect
     let children: [AXNode]
+
+    init(
+        role: String,
+        subrole: String? = nil,
+        title: String? = nil,
+        identifier: String? = nil,
+        value: String? = nil,
+        enabled: Bool? = nil,
+        focused: Bool? = nil,
+        frame: CGRect,
+        children: [AXNode]
+    ) {
+        self.role = role
+        self.subrole = subrole
+        self.title = title
+        self.identifier = identifier
+        self.value = value
+        self.enabled = enabled
+        self.focused = focused
+        self.frame = frame
+        self.children = children
+    }
 
     func toJSON() -> [String: Any] {
         var dict: [String: Any] = ["role": role, "frame": frameToDict(frame)]
         if let s = subrole { dict["subrole"] = s }
         if let t = title { dict["title"] = t }
         if let i = identifier { dict["identifier"] = i }
+        if let v = value { dict["value"] = v }
+        if let e = enabled { dict["enabled"] = e }
+        if let f = focused { dict["focused"] = f }
         if !children.isEmpty { dict["children"] = children.map { $0.toJSON() } }
         return dict
     }

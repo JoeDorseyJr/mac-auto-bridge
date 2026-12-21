@@ -42,6 +42,23 @@ registerAllTools(router)
 
 log("Registered \(router.listTools().count) tools")
 
+// ── CLI one-shot mode: `mac-auto-bridge diagnose` / `--diagnose` ──
+if CommandLine.arguments.dropFirst().contains(where: { $0 == "diagnose" || $0 == "--diagnose" }) {
+    Task {
+        let res = try? await DiagnoseTool().execute(args: [:], ctx: ctx)
+        if let content = res?["content"] as? [[String: Any]],
+            let text = content.first?["text"] as? String
+        {
+            print(text)
+            fflush(stdout)
+            exit(0)
+        }
+        fputs("diagnose failed\n", stderr)
+        exit(1)
+    }
+    RunLoop.main.run()
+}
+
 // ── Bootstrap: MCP Server ──
 let server = MCPServer(router: router, ctx: ctx)
 
