@@ -91,26 +91,26 @@ final class EventSynthesizer: @unchecked Sendable {
         focus.ensureActive()
         try focus.verify()
 
-        let chars = Array(text.utf16)
-        let chunkSize = 8
-
-        for start in stride(from: 0, to: chars.count, by: chunkSize) {
-            // Re-verify focus every 64 characters
-            if start > 0 && start % 64 == 0 {
+        // Post one Unicode scalar (1-2 UTF-16 code units) per CGEvent.
+        // Chromium/Chrome's omnibox and some Electron apps silently drop
+        // multi-character keyboardSetUnicodeString buffers (e.g. chunkSize=8).
+        var count = 0
+        for scalar in text.unicodeScalars {
+            if count > 0 && count % 64 == 0 {
                 try focus.verify()
             }
-
-            let end = min(start + chunkSize, chars.count)
-            var chunk = Array(chars[start..<end])
+            var units = Array(scalar.utf16)
 
             let keyDown = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: true)
-            keyDown?.keyboardSetUnicodeString(stringLength: chunk.count, unicodeString: &chunk)
+            keyDown?.keyboardSetUnicodeString(stringLength: units.count, unicodeString: &units)
             keyDown?.post(tap: .cghidEventTap)
 
             let keyUp = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: false)
+            keyUp?.keyboardSetUnicodeString(stringLength: units.count, unicodeString: &units)
             keyUp?.post(tap: .cghidEventTap)
 
-            usleep(10_000)
+            usleep(8_000)
+            count += 1
         }
     }
 
