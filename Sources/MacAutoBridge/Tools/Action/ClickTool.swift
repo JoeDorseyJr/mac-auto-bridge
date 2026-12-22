@@ -44,8 +44,8 @@ struct ClickTool: BridgeTool {
 
     private static func resolveTarget(from args: [String: Any]) -> TargetLocator {
         if let text = args["target_text"] as? String { return .ocr(text) }
-        if let x = args["target_x"] as? Double, let y = args["target_y"] as? Double {
-            return .coordinate(CGPoint(x: x, y: y))
+        if let xNum = args["target_x"] as? NSNumber, let yNum = args["target_y"] as? NSNumber {
+            return .coordinate(CGPoint(x: xNum.doubleValue, y: yNum.doubleValue))
         }
         if args["target_ax_role"] != nil || args["target_ax_title"] != nil
             || args["target_ax_id"] != nil

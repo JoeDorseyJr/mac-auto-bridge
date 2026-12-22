@@ -14,18 +14,30 @@ final class EventSynthesizer: @unchecked Sendable {
         focus.ensureActive()
         try focus.verify()
 
+        // Move the cursor onto the target first so Chromium/Electron and macOS
+        // hit-testing register hover/focus before mouseDown.
+        let move = CGEvent(
+            mouseEventSource: eventSource, mouseType: .mouseMoved,
+            mouseCursorPosition: point, mouseButton: button)
+        move?.flags = []
+        move?.post(tap: .cghidEventTap)
+        usleep(15_000)
+
         let downType: CGEventType = button == .left ? .leftMouseDown : .rightMouseDown
         let upType: CGEventType = button == .left ? .leftMouseUp : .rightMouseUp
 
         for i in 0..<clicks {
             guard
                 let down = CGEvent(
-                    mouseEventSource: nil, mouseType: downType,
+                    mouseEventSource: eventSource, mouseType: downType,
                     mouseCursorPosition: point, mouseButton: button),
                 let up = CGEvent(
-                    mouseEventSource: nil, mouseType: upType,
+                    mouseEventSource: eventSource, mouseType: upType,
                     mouseCursorPosition: point, mouseButton: button)
             else { continue }
+
+            down.flags = []
+            up.flags = []
 
             if clicks > 1 {
                 down.setIntegerValueField(.mouseEventClickState, value: Int64(i + 1))
@@ -33,7 +45,7 @@ final class EventSynthesizer: @unchecked Sendable {
             }
 
             down.post(tap: .cghidEventTap)
-            usleep(20_000)
+            usleep(25_000)
             up.post(tap: .cghidEventTap)
 
             if i < clicks - 1 { usleep(50_000) }
