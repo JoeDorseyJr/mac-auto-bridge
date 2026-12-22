@@ -11,6 +11,13 @@ final class FocusManager: @unchecked Sendable {
     // MARK: - Focus
 
     func focusApp(bundleID: String) async throws -> Bool {
+        // Fast path: already frontmost. Avoid calling app.activate(), which
+        // wastes 100ms and steals keyboard focus from non-activating overlays
+        // like Spotlight, Alfred, and Raycast.
+        if NSWorkspace.shared.frontmostApplication?.bundleIdentifier == bundleID {
+            return true
+        }
+
         let app = NSWorkspace.shared.runningApplications.first {
             $0.bundleIdentifier == bundleID
         } ?? NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first

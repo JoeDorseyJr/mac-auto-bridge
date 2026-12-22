@@ -43,6 +43,13 @@ struct CaptureToFileTool: BridgeTool {
         guard CGImageDestinationFinalize(dest) else {
             throw BridgeError.elementNotFound("Failed to write image to \(path)")
         }
-        return textResult("Saved to \(path)")
+        let bounds = CGDisplayBounds(CGMainDisplayID())
+        return jsonResult([
+            "path": path,
+            "logical_width": Int(bounds.width),
+            "logical_height": Int(bounds.height),
+            "pixel_width": image.width,
+            "pixel_height": image.height,
+        ])
     }
 }
